@@ -1,0 +1,162 @@
+<Window x:Class="JustScan.CropWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Crop page"
+        Width="960" Height="760"
+        MinWidth="640" MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Icon="assets/app.ico"
+        Background="#0F172A"
+        Foreground="#E2E8F0"
+        FontFamily="Segoe UI"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <Window.Resources>
+        <Style x:Key="CropPrimary" TargetType="Button">
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="#2563EB" CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1D4ED8"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1E40AF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#334155"/>
+                                <Setter Property="Foreground" Value="#94A3B8"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CropSecondary" TargetType="Button">
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="Foreground" Value="#E2E8F0"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="#1E293B" BorderBrush="#334155"
+                                BorderThickness="1" CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#273449"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#475569"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#0F172A"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CropHandle" TargetType="Rectangle">
+            <Setter Property="Fill" Value="White"/>
+            <Setter Property="Stroke" Value="#2563EB"/>
+            <Setter Property="StrokeThickness" Value="1"/>
+            <Setter Property="RadiusX" Value="2"/>
+            <Setter Property="RadiusY" Value="2"/>
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Crop page" FontSize="18" FontWeight="SemiBold"/>
+            <TextBlock Text="Drag the handles to adjust the area. Drag inside it to move the whole area."
+                       FontSize="12" Foreground="#94A3B8" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Margin="0,16"
+                Background="#111827" BorderBrush="#1E293B" BorderThickness="1"
+                CornerRadius="10" ClipToBounds="True">
+            <Grid x:Name="ImageHost" Background="#111827"
+                  MouseLeftButtonDown="ImageHost_MouseLeftButtonDown"
+                  MouseMove="ImageHost_MouseMove"
+                  MouseLeftButtonUp="ImageHost_MouseLeftButtonUp"
+                  MouseLeave="ImageHost_MouseLeave"
+                  SizeChanged="ImageHost_SizeChanged">
+                <Image x:Name="PageImage" Stretch="Uniform" Margin="18"
+                       HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                       IsHitTestVisible="False"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock x:Name="LoadError" Visibility="Collapsed"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="#94A3B8" FontSize="13" TextWrapping="Wrap"
+                           TextAlignment="Center" Margin="30"/>
+                <Canvas x:Name="Overlay" IsHitTestVisible="False" ClipToBounds="True">
+                    <Path x:Name="SelectionShade" Fill="#80000000"
+                          Visibility="Collapsed"/>
+                    <Rectangle x:Name="SelectionRect" Visibility="Collapsed"
+                               Stroke="#38BDF8" StrokeThickness="2"
+                               Fill="Transparent"/>
+                    <Rectangle x:Name="TopLeftHandle" Style="{StaticResource CropHandle}"
+                               Width="12" Height="12"/>
+                    <Rectangle x:Name="TopHandle" Style="{StaticResource CropHandle}"
+                               Width="18" Height="4"/>
+                    <Rectangle x:Name="TopRightHandle" Style="{StaticResource CropHandle}"
+                               Width="12" Height="12"/>
+                    <Rectangle x:Name="RightHandle" Style="{StaticResource CropHandle}"
+                               Width="4" Height="18"/>
+                    <Rectangle x:Name="BottomRightHandle" Style="{StaticResource CropHandle}"
+                               Width="12" Height="12"/>
+                    <Rectangle x:Name="BottomHandle" Style="{StaticResource CropHandle}"
+                               Width="18" Height="4"/>
+                    <Rectangle x:Name="BottomLeftHandle" Style="{StaticResource CropHandle}"
+                               Width="12" Height="12"/>
+                    <Rectangle x:Name="LeftHandle" Style="{StaticResource CropHandle}"
+                               Width="4" Height="18"/>
+                </Canvas>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <TextBlock x:Name="SelectionText" VerticalAlignment="Center"
+                       FontSize="12" Foreground="#94A3B8"
+                       Text="Full page selected. Drag a handle to adjust it."/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="ResetButton" Content="Reset" Style="{StaticResource CropSecondary}"
+                        Click="ResetButton_Click" IsEnabled="False" Margin="0,0,8,0"/>
+                <Button Content="Cancel" Style="{StaticResource CropSecondary}"
+                        IsCancel="True" Margin="0,0,8,0"/>
+                <Button x:Name="ApplyButton" Content="Crop page" Style="{StaticResource CropPrimary}"
+                        Click="ApplyButton_Click" IsDefault="True" IsEnabled="False"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

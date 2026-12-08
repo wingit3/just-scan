@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>JustScan.Tests</AssemblyName>
+    <RootNamespace>JustScan.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <!--
+    Compile the app's testable sources directly into the test assembly. This
+    keeps the production project a single-purpose WinExe, makes internal helpers
+    such as PdfWriter.ResolveDpi testable, and needs no test framework packages.
+  -->
+  <ItemGroup>
+    <Compile Include="..\..\Models\AppSettings.cs" Link="Models\AppSettings.cs" />
+    <Compile Include="..\..\Services\CropGeometry.cs" Link="Services\CropGeometry.cs" />
+    <Compile Include="..\..\Services\ImageConverter.cs" Link="Services\ImageConverter.cs" />
+    <Compile Include="..\..\Services\PdfWriter.cs" Link="Services\PdfWriter.cs" />
+    <Compile Include="..\..\Services\ScannedPage.cs" Link="Services\ScannedPage.cs" />
+    <Compile Include="..\..\Services\ScannerService.cs" Link="Services\ScannerService.cs" />
+    <Compile Include="..\..\Services\ScanProtocol.cs" Link="Services\ScanProtocol.cs" />
+    <Compile Include="..\..\Services\SessionStore.cs" Link="Services\SessionStore.cs" />
+  </ItemGroup>
+
+</Project>
