@@ -30,8 +30,11 @@ public partial class MainWindow : Window
     private string? _sessionDir;
     private FileStream? _sessionLock;
     private CancellationTokenSource? _scanCancel;
+    private CancellationTokenSource? _discoveryCancel;
     private bool _dirty;
     private bool _closeConfirmed;
+    private bool _closeWhenIdle;
+    private bool _closed;
 
     public MainWindow()
     {
@@ -67,6 +70,7 @@ public partial class MainWindow : Window
 
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;
+        Closed += (_, _) => _closed = true;
     }
 
     private static readonly ScanColor[] DefaultColors =
@@ -103,8 +107,47 @@ public partial class MainWindow : Window
         // reading or writing it.
         if (Busy)
         {
+            // Scanning can be cancelled safely: the worker is stopped, the
+            // partial result is discarded, and pages already in the document
+            // stay put.
+            if (_scanCancel is not null)
+            {
+                e.Cancel = true;
+                var answer = MessageBox.Show(
+                    this,
+                    "A scan is still running.\n\nCancel the scan and close Just Scan? " +
+                    "Pages already in the document will be kept.",
+                    "Just Scan",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question,
+                    MessageBoxResult.No);
+
+                if (answer == MessageBoxResult.Yes)
+                {
+                    e.Cancel = true;
+                    _closeWhenIdle = true;
+                    CancelScanForClose();
+                }
+                return;
+            }
+
+            // Scanner discovery/capability reads can hang when a device is off
+            // or unreachable. They do not touch the session folder, so they are
+            // cancelled and the window closes as soon as the cancellation has
+            // unwound. A grace period makes sure a wedged driver cannot trap the
+            // window either.
+            if (_discoveryCancel is not null)
+            {
+                e.Cancel = true;
+                _closeWhenIdle = true;
+                CancelDiscoveryForClose();
+                SetStatus("Stopping the scanner search and closing…");
+                ScheduleForcedClose(TimeSpan.FromSeconds(12));
+                return;
+            }
+
             e.Cancel = true;
-            SetStatus("Wait for the current scan or save to finish before closing.", error: true);
+            SetStatus("Wait for the current work to finish before closing.", error: true);
             MessageBox.Show(
                 this,
                 "Just Scan is still working. Wait for it to finish, then close the window.",
@@ -148,17 +191,67 @@ public partial class MainWindow : Window
         CleanupSession();
     }
 
+    private void CancelScanForClose()
+    {
+        var cancel = _scanCancel;
+        if (cancel is null || cancel.IsCancellationRequested) return;
+
+        cancel.Cancel();
+        SetStatus("Cancelling the scan and closing…");
+        UpdateBusyUi();
+    }
+
+    private void CancelDiscoveryForClose()
+    {
+        var cancel = _discoveryCancel;
+        if (cancel is null || cancel.IsCancellationRequested) return;
+
+        cancel.Cancel();
+        UpdateBusyUi();
+    }
+
+    /// <summary>
+    /// Closes the window after <paramref name="grace"/> if the user has already
+    /// asked to close but a cancelled operation never reported back. This keeps
+    /// a slow or offline scanner driver from trapping the window.
+    /// </summary>
+    private async void ScheduleForcedClose(TimeSpan grace)
+    {
+        await Task.Delay(grace);
+        if (_closed) return;
+
+        // The cancelled operation never unwound. Close anyway instead of
+        // leaving the window trapped.
+        _closeWhenIdle = false;
+        _closeConfirmed = true;
+        Close();
+    }
+
     // ──────────────────────────────────────────────────────────────
     //  Scanner discovery
     // ──────────────────────────────────────────────────────────────
 
+    private CancellationTokenSource BeginDiscoveryCancel()
+    {
+        _discoveryCancel?.Cancel();
+        _discoveryCancel?.Dispose();
+        var cancel = new CancellationTokenSource();
+        _discoveryCancel = cancel;
+        return cancel;
+    }
+
     private async Task LoadScannersAsync()
     {
+        // Discovery can hang when an offline network scanner is present. It uses
+        // the same short-lived worker as scanning, so it can be cancelled safely.
+        var cancel = BeginDiscoveryCancel();
+
         PushBusy();
-        SetStatus("Looking for scanners…");
+        SetStatus("Looking for scanners… close the window to stop.");
         try
         {
-            var scanners = await ScannerService.FindScannersAsync();
+            var scanners = await ScannerService.FindScannersAsync(cancel.Token);
+            cancel.Token.ThrowIfCancellationRequested();
 
             _suppress = true;
             ScannerCombo.ItemsSource = scanners;
@@ -178,7 +271,13 @@ public partial class MainWindow : Window
             _suppress = false;
 
             if (scanners.Count > 0 && ScannerCombo.SelectedItem is ScannerInfo selected)
-                await LoadCapabilitiesAsync(selected);
+                await LoadCapabilitiesAsync(selected, cancel.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            _suppress = false;
+            if (_closeWhenIdle || _closeConfirmed) return;
+            SetStatus("Scanner search stopped.");
         }
         catch (Exception ex)
         {
@@ -187,23 +286,31 @@ public partial class MainWindow : Window
         }
         finally
         {
+            if (ReferenceEquals(_discoveryCancel, cancel))
+                _discoveryCancel = null;
+            cancel.Dispose();
             _suppress = false;
             PopBusy();
         }
     }
 
-    private async Task LoadCapabilitiesAsync(ScannerInfo info)
+    private async Task LoadCapabilitiesAsync(ScannerInfo info, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         PushBusy();
-        SetStatus("Reading scanner capabilities…");
+        SetStatus("Reading scanner capabilities… close the window to stop.");
         try
         {
-            _caps = await ScannerService.GetCapabilitiesAsync(info.Id);
+            _caps = await ScannerService.GetCapabilitiesAsync(info.Id, cancellationToken);
             ApplyCapabilities();
             ShowEmptyState(noScanner: false);
 
             var caps = CurrentCaps();
             SetStatus(caps is null ? "Ready." : "Ready. " + DescribeCaps(caps));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -225,7 +332,22 @@ public partial class MainWindow : Window
             UpdateScannerState();
             return;
         }
-        await LoadCapabilitiesAsync(info);
+
+        var cancel = BeginDiscoveryCancel();
+        try
+        {
+            await LoadCapabilitiesAsync(info, cancel.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Closing or switching scanners cancelled the read.
+        }
+        finally
+        {
+            if (ReferenceEquals(_discoveryCancel, cancel))
+                _discoveryCancel = null;
+            cancel.Dispose();
+        }
     }
 
     private void RefreshButton_Click(object sender, RoutedEventArgs e)
@@ -1007,6 +1129,15 @@ public partial class MainWindow : Window
     {
         if (_busyCount > 0) _busyCount--;
         UpdateBusyUi();
+
+        // If the user asked to close while work was in progress, finish the
+        // close once the cancelled operation has unwound. Running the normal
+        // close path again keeps the unsaved-pages prompt available.
+        if (_closeWhenIdle && !Busy && !_closed)
+        {
+            _closeWhenIdle = false;
+            Close();
+        }
     }
 
     private void SaveSettings()

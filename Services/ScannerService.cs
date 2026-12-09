@@ -77,9 +77,18 @@ public static class ScannerService
     private static readonly TimeSpan CancelGrace = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan ExitWait = TimeSpan.FromSeconds(5);
 
-    public static async Task<List<ScannerInfo>> FindScannersAsync()
+    public static async Task<List<ScannerInfo>> FindScannersAsync(CancellationToken cancellationToken = default)
     {
-        var found = await DeviceInformation.FindAllAsync(ImageScanner.GetDeviceSelector());
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Windows device discovery has no cancel API of its own. Waiting on the
+        // projected task with a token lets the window close even when an
+        // offline network scanner makes the underlying call hang.
+        var found = await DeviceInformation
+            .FindAllAsync(ImageScanner.GetDeviceSelector())
+            .AsTask(cancellationToken);
+
+        cancellationToken.ThrowIfCancellationRequested();
         var list = new List<ScannerInfo>(found.Count);
         foreach (var device in found)
         {
@@ -89,7 +98,9 @@ public static class ScannerService
         return list;
     }
 
-    public static async Task<ScannerCapabilities> GetCapabilitiesAsync(string deviceId)
+    public static async Task<ScannerCapabilities> GetCapabilitiesAsync(
+        string deviceId,
+        CancellationToken cancellationToken = default)
     {
         var request = new ScanWorkerRequest
         {
@@ -97,7 +108,7 @@ public static class ScannerService
             DeviceId = deviceId,
         };
 
-        var response = await RunWorkerAsync(request, CapabilityTimeout);
+        var response = await RunWorkerAsync(request, CapabilityTimeout, cancellationToken);
         return response.Capabilities
             ?? throw new ScanException("The scanner did not report any capabilities.");
     }

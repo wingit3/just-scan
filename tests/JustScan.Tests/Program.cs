@@ -399,6 +399,23 @@ internal static class Program
                 beforeWorkFolders);
         }
 
+        using (var cancelled = new CancellationTokenSource())
+        {
+            cancelled.Cancel();
+
+            var discoveryCancelled = false;
+            try
+            {
+                ScannerService.FindScannersAsync(cancelled.Token).GetAwaiter().GetResult();
+            }
+            catch (OperationCanceledException)
+            {
+                discoveryCancelled = true;
+            }
+
+            Check("A cancelled scanner search stops before enumerating devices", discoveryCancelled);
+        }
+
         // ── Portable settings ───────────────────────────────
         var portableSettings = SettingsStore.PortablePath;
         Check("Settings use a Just Scan-specific file name",

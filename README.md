@@ -27,6 +27,8 @@ saves them as PDF, JPEG, PNG or TIFF.
 - **Built-in page preview** with page navigation, rotation, cropping, clear-all,
   plus Open / Open folder buttons.
 - **Cancel a slow scan** without losing the pages already in the document.
+- **Close at any time**, including while Just Scan is still looking for a
+  scanner or reading its settings from a slow or offline device.
 - **Remembers your setup** (scanner, source, colour, DPI, format and folder) and
   the window size you last used.
 - **Save, discard or keep working** when you close a document with unsaved
@@ -133,6 +135,10 @@ app.manifest                    Per-monitor DPI and long path awareness
   does not stop within a few seconds, Just Scan ends the helper process, which
   releases the scanner session. The partial result is discarded and the pages
   already in the document are kept.
+- Closing the window while Just Scan is **looking for scanners** or **reading
+  capabilities** cancels that work and closes within a few seconds. A scanner
+  that is switched off or unreachable can make Windows take minutes to answer,
+  so the app does not wait for it indefinitely.
 - Pages are scanned to a temporary folder as PNG, falling back to a plain DIB
   when a scanner cannot produce PNG. Everything else — including PDF — is
   produced by Just Scan itself, so PDF output works even on scanners that have
