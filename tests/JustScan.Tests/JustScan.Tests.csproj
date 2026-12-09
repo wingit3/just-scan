@@ -27,6 +27,7 @@
     <Compile Include="..\..\Services\ScannerService.cs" Link="Services\ScannerService.cs" />
     <Compile Include="..\..\Services\ScanProtocol.cs" Link="Services\ScanProtocol.cs" />
     <Compile Include="..\..\Services\SessionStore.cs" Link="Services\SessionStore.cs" />
+    <Compile Include="..\..\Services\ThemeManager.cs" Link="Services\ThemeManager.cs" />
   </ItemGroup>
 
 </Project>

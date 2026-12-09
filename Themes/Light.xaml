@@ -1,0 +1,32 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <SolidColorBrush x:Key="AppBackground" Color="#F1F5F9"/>
+    <SolidColorBrush x:Key="Surface" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SurfaceAlt" Color="#F8FAFC"/>
+    <SolidColorBrush x:Key="SurfaceHover" Color="#F8FAFC"/>
+    <SolidColorBrush x:Key="SurfacePressed" Color="#F1F5F9"/>
+
+    <SolidColorBrush x:Key="Ink" Color="#0F172A"/>
+    <SolidColorBrush x:Key="Muted" Color="#64748B"/>
+    <SolidColorBrush x:Key="LabelText" Color="#7C8798"/>
+    <SolidColorBrush x:Key="FooterText" Color="#94A3B8"/>
+
+    <SolidColorBrush x:Key="Line" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="ControlBorder" Color="#CBD5E1"/>
+    <SolidColorBrush x:Key="ControlHoverBorder" Color="#94A3B8"/>
+    <SolidColorBrush x:Key="DisabledText" Color="#94A3B8"/>
+
+    <SolidColorBrush x:Key="Accent" Color="#2563EB"/>
+    <SolidColorBrush x:Key="AccentHover" Color="#1D4ED8"/>
+    <SolidColorBrush x:Key="AccentPressed" Color="#1E40AF"/>
+    <SolidColorBrush x:Key="AccentDisabled" Color="#93C5FD"/>
+    <SolidColorBrush x:Key="Danger" Color="#DC2626"/>
+
+    <SolidColorBrush x:Key="MenuHover" Color="#EFF6FF"/>
+    <SolidColorBrush x:Key="MenuSelected" Color="#DBEAFE"/>
+    <SolidColorBrush x:Key="EmptyIconBg" Color="#E8EFFD"/>
+    <SolidColorBrush x:Key="EmptyIconStroke" Color="#2563EB"/>
+    <SolidColorBrush x:Key="ProgressTrack" Color="#E2E8F0"/>
+
+</ResourceDictionary>

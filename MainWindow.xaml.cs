@@ -48,6 +48,9 @@ public partial class MainWindow : Window
         _settings = SettingsStore.Load();
         ApplyWindowSize();
 
+        SourceInitialized += (_, _) => ThemeManager.UseDarkTitleBar(this, ThemeManager.IsDark);
+        UpdateThemeButton();
+
         FolderBox.Text = string.IsNullOrWhiteSpace(_settings.OutputFolder)
             ? DefaultFolder
             : _settings.OutputFolder;
@@ -357,6 +360,25 @@ public partial class MainWindow : Window
         // Each scan already opens its own short-lived session, so refreshing
         // only has to rediscover the device list.
         _ = LoadScannersAsync();
+    }
+
+    private void ThemeButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dark = !ThemeManager.IsDark;
+        ThemeManager.Apply(dark);
+        ThemeManager.UseDarkTitleBar(this, dark);
+
+        _settings.Theme = dark ? AppTheme.Dark : AppTheme.Light;
+        SaveSettings();
+        UpdateThemeButton();
+    }
+
+    private void UpdateThemeButton()
+    {
+        ThemeButton.Content = ThemeManager.IsDark ? "\u2600" : "\u263E";
+        ThemeButton.ToolTip = ThemeManager.IsDark
+            ? "Switch to light theme"
+            : "Switch to dark theme";
     }
 
     // ──────────────────────────────────────────────────────────────

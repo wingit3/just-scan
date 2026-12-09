@@ -417,6 +417,9 @@ internal static class Program
         }
 
         // ── Portable settings ───────────────────────────────
+        Check("The dark theme resolves to dark", ThemeManager.ResolveDark(AppTheme.Dark));
+        Check("The light theme resolves to light", !ThemeManager.ResolveDark(AppTheme.Light));
+
         var portableSettings = SettingsStore.PortablePath;
         Check("Settings use a Just Scan-specific file name",
             Path.GetFileName(portableSettings) == "justscan-settings.json");
@@ -430,6 +433,7 @@ internal static class Program
                 Dpi = 321,
                 WindowWidth = 1111,
                 WindowHeight = 777,
+                Theme = AppTheme.Dark,
             });
 
             // Make sure a stale legacy file cannot win the "newest" check.
@@ -439,6 +443,7 @@ internal static class Program
             Check("Settings are written next to the executable", File.Exists(portableSettings));
             Check("Portable settings round-trip",
                 loaded.Dpi == 321 && loaded.WindowWidth == 1111 && loaded.WindowHeight == 777);
+            Check("The theme choice is remembered", loaded.Theme == AppTheme.Dark);
         }
         finally
         {

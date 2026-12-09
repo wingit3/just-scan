@@ -37,6 +37,9 @@ public partial class CropWindow : Window
         _page = page;
         PageImage.Source = preview;
 
+        // The crop editor stays dark in either app theme.
+        SourceInitialized += (_, _) => ThemeManager.UseDarkTitleBar(this, true);
+
         _handles =
         [
             TopLeftHandle,

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using JustScan.Models;
 using JustScan.Services;
 
 namespace JustScan;
@@ -29,6 +30,11 @@ public partial class App : Application
         }
 
         base.OnStartup(e);
+
+        // Pick the theme before StartupUri creates the main window so every
+        // DynamicResource already has a value when the window is parsed.
+        var startupSettings = SettingsStore.Load();
+        ThemeManager.Apply(ThemeManager.ResolveDark(startupSettings.Theme));
 
         // Preview, work and job files are short lived. Remove the stale ones.
         foreach (var folder in new[]

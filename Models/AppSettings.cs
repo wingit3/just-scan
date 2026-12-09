@@ -18,6 +18,9 @@ public sealed class AppSettings
     public ScanFormat Format { get; set; } = ScanFormat.Pdf;
     public string? OutputFolder { get; set; }
 
+    /// <summary>System follows the Windows app theme until the user toggles it.</summary>
+    public AppTheme Theme { get; set; } = AppTheme.System;
+
     // Window size, so the app opens the way it was left. Zero means "use the
     // default size for this screen".
     public double WindowWidth { get; set; }

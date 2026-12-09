@@ -29,6 +29,8 @@ saves them as PDF, JPEG, PNG or TIFF.
 - **Cancel a slow scan** without losing the pages already in the document.
 - **Close at any time**, including while Just Scan is still looking for a
   scanner or reading its settings from a slow or offline device.
+- **Light and dark themes**, following your Windows app theme on first run,
+  with a one-click toggle in the header.
 - **Remembers your setup** (scanner, source, colour, DPI, format and folder) and
   the window size you last used.
 - **Save, discard or keep working** when you close a document with unsaved
